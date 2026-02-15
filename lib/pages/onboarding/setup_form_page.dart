@@ -1,4 +1,5 @@
 import 'package:autoreg/constants/routes.dart';
+import 'package:autoreg/constants/storage_keys.dart';
 import 'package:autoreg/constants/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,12 +47,13 @@ class _SetupFormPageState extends State<SetupFormPage> {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('class_name', className);
-    await prefs.setString('selected_term', _selectedTerm!);
-    await prefs.setString('total_weeks', _totalWeeks!);
-    await prefs.setString('resumption_date', selectedDate!.toIso8601String());
-    await prefs.setBool('onboarding_complete', true);
+    await SharedPrefsMethods.storeInitialData(
+      className: className,
+      selectedTerm: int.parse(_selectedTerm!),
+      totalWeeks: int.parse(_totalWeeks!),
+      selectedDate: selectedDate!,
+      isOnboardingComplete: true,
+    );
 
     Navigator.of(
       context,
@@ -117,7 +119,8 @@ class _SetupFormPageState extends State<SetupFormPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _selectedTerm,
+                initialValue: _selectedTerm,
+
                 decoration: const InputDecoration(
                   enabledBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: Colors.blue, width: 1.5),
@@ -152,7 +155,7 @@ class _SetupFormPageState extends State<SetupFormPage> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _totalWeeks,
+                initialValue: _totalWeeks,
                 decoration: const InputDecoration(
                   enabledBorder: OutlineInputBorder(
                     borderSide: BorderSide(color: Colors.grey, width: 1.5),

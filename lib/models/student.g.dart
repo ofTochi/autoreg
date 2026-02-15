@@ -8,7 +8,7 @@ part of 'student.dart';
 
 class StudentAdapter extends TypeAdapter<Student> {
   @override
-  final int typeId = 2;
+  final int typeId = 34;
 
   @override
   Student read(BinaryReader reader) {
@@ -19,24 +19,20 @@ class StudentAdapter extends TypeAdapter<Student> {
     return Student(
       id: fields[0] as String,
       name: fields[1] as String,
-      gender: fields[2] as String,
-      dailyAttendance: (fields[3] as Map?)?.map((dynamic k, dynamic v) =>
-          MapEntry(k as String, (v as Map).cast<String, int>())),
+      isGirl: fields[2] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Student obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(3)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
       ..write(obj.name)
       ..writeByte(2)
-      ..write(obj.gender)
-      ..writeByte(3)
-      ..write(obj.dailyAttendance);
+      ..write(obj.isGirl);
   }
 
   @override

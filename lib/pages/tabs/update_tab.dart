@@ -1,6 +1,6 @@
 import 'package:autoreg/constants/routes.dart';
 import 'package:autoreg/models/student.dart';
-import 'package:autoreg/storage/student_storage.dart';
+import 'package:autoreg/storage/student_manager.dart';
 import 'package:flutter/material.dart';
 
 class UpdateTab extends StatefulWidget {
@@ -18,6 +18,8 @@ class _UpdateTabState extends State<UpdateTab>
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
+  final studentManager = StudentManager();
+
   @override
   void initState() {
     super.initState();
@@ -26,7 +28,7 @@ class _UpdateTabState extends State<UpdateTab>
   }
 
   Future<void> loadStudents() async {
-    students = await StudentStorage.getAllStudents();
+    students = await studentManager.getAllStudents();
     setState(() {});
   }
 
@@ -35,9 +37,7 @@ class _UpdateTabState extends State<UpdateTab>
 
     // Step 1: Gender filter
     if (gender != "all") {
-      filtered = filtered
-          .where((s) => s.gender.toLowerCase() == gender)
-          .toList();
+      filtered = filtered.where((s) => s.isGirl).toList();
     }
 
     // Step 2: Search filter (name + id, ignoring spaces)
@@ -168,7 +168,7 @@ class _UpdateTabState extends State<UpdateTab>
               style: TextStyle(color: theme.colorScheme.onSurface),
             ),
             subtitle: Text(
-              "Total Attendance: ${student.totalAttendance}",
+              "Total Attendance: ",
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             onTap: () {

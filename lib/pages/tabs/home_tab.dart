@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
@@ -43,12 +42,14 @@ class _HomeTabState extends State<HomeTab> {
   // ───── Controllers ─────
   final PageController _controller = PageController();
   late final ScrollController weekScrollController;
+  late final Box attendanceBox;
+  final data = <String, dynamic>{};
 
   @override
   void initState() {
     super.initState();
     weekScrollController = ScrollController();
-    loadPrefs();
+    loadHomeData();
     checkTodayStatus();
   }
 
@@ -74,23 +75,56 @@ class _HomeTabState extends State<HomeTab> {
     if (week > totalWeeks) return totalWeeks;
     return week;
   }
-final logic = HomeTabLogic();
 
-  String className = '';
-  String teacherName = '';
-  int totalWeeks = 0;
-  int studentsCount = 0;
-  Map<String, String> attendance = {};
-  DateTime? resumptionDate;
+  final _settings = Hive.box('settings');
+  final _students = Hive.box<Student>('students');
+  final _attendance = Hive.box('attendance');
 
-  @override
-  void initState() {
-    super.initState();
-    _initData();
+  Future<Map<String, dynamic>> loadHomeData() async {
+    data['className'] =
+        (_settings.get('class_name') as String?)?.toUpperCase() ??
+        'NO CLASS SELECTED';
+    data['totalWeeks'] = _settings.get('total_weeks') ?? 0;
+    data['teacherName'] = _settings.get('teacher_name') ?? 'Teacher';
+
+    final resumptionDateString = _settings.get('resumption_date') as String?;
+    if (resumptionDateString != null) {
+      data['resumptionDate'] = DateTime.tryParse(resumptionDateString);
+    }
+
+    data['studentsCount'] = _students.length;
+
+    final saved = _attendance.get('attendance_records');
+    if (saved != null && saved is Map) {
+      data['attendance'] = saved.cast<String, String>();
+    } else {
+      data['attendance'] = <String, String>{};
+    }
+
+    return data;
   }
 
-  Future<void> _initData() async {
-    final data = await logic.loadHomeData();
+  /// ✅ Marks today's attendance date in Hive.
+  Future<void> markTodayAttendance(
+    BuildContext context,
+    DateTime? resumptionDate,
+    Box attendanceBox,
+  ) async {
+    if (resumptionDate == null) return;
+
+    final today = DateTime.now();
+    final dateKey = DateFormat('yyyy-MM-dd').format(today);
+
+    // Save today's attendance directly
+    await attendanceBox.put(dateKey, 'marked');
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Attendance marked for today (${DateFormat('E, d MMM').format(today)})',
+        ),
+      ),
+    );
 
     setState(() {
       className = data['className'];
@@ -107,7 +141,6 @@ final logic = HomeTabLogic();
     });
   }
 
-  
   void scrollToSelectedWeek() {
     if (selectedWeek < 1) return;
 
@@ -124,31 +157,6 @@ final logic = HomeTabLogic();
     if (resumptionDate == null) return [];
     final monday = resumptionDate!.add(Duration(days: (selectedWeek - 1) * 7));
     return List.generate(5, (i) => monday.add(Duration(days: i)));
-  }
-
-  void _markToday() async {
-  await logic.markTodayAttendance(resumptionDate);
-  // optionally reload attendance or update state
-  await _initData();
-}
-
-
-  Future<void> markTodayAttendance() async {
-    final today = DateTime.now();
-    final dateKey = DateFormat('yyyy-MM-dd').format(today);
-
-    setState(() {
-      attendance[dateKey] = 'marked';
-      todayMarked = true;
-    });
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('attendance', jsonEncode(attendance));
-    await prefs.setBool('marked_$dateKey', true);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Today\'s attendance marked')),
-    );
   }
 
   Future<void> markTodayAsHoliday() async {
@@ -204,7 +212,7 @@ final logic = HomeTabLogic();
                       MarkAttendanceScreen(selectedDate: date),
                 ),
               );
-             // await markTodayAttendance();
+              // await markTodayAttendance();
               //await markTodayAsDone();
             },
             child: const Text("No"),
@@ -333,7 +341,6 @@ final logic = HomeTabLogic();
               onPressed: () async {
                 final result = await showHolidayDialog(context);
                 if (result == 'marked') {
-                  await markTodayAttendance();
                   await markTodayAsDone();
                 }
               },

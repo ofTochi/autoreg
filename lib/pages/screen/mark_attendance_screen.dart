@@ -1,18 +1,14 @@
 import 'dart:convert';
-
-import 'package:autoreg/models/attendance_register.dart';
-import 'package:autoreg/services/attendance_service.dart';
 import 'package:flutter/material.dart';
 import 'package:autoreg/models/student.dart';
-import 'package:autoreg/storage/student_storage.dart';
+import 'package:autoreg/storage/student_manager.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MarkAttendanceScreen extends StatefulWidget {
   final DateTime selectedDate;
 
-  const MarkAttendanceScreen({Key? key, required this.selectedDate})
-    : super(key: key);
+  const MarkAttendanceScreen({super.key, required this.selectedDate});
 
   @override
   State<MarkAttendanceScreen> createState() => _MarkAttendanceScreenState();
@@ -24,6 +20,8 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
+  final studentManager = StudentManager();
+
   List<Student> students = [];
   final Map<String, bool> attendanceStatus =
       {}; // true = present, false = absent
@@ -31,33 +29,28 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       {}; // key = yyyy-MM-dd, value = "marked" / "holiday"
   bool todayMarked = false;
 
-  Future<void> _markDailyAttendance({required List<String> presentIds}) async {
-    final now = DateTime.now();
-    final term = "1"; // later make dynamic if you store term info
-    final week = "Week ${((now.day - 1) ~/ 7) + 1}";
-    final day = "${now.year}-${now.month}-${now.day}";
+  // Future<void> _markDailyAttendance({required List<String> presentIds}) async {
+  //   final now = DateTime.now();
+  //   final term = "1"; // later make dynamic if you store term info
+  //   final week = "Week ${((now.day - 1) ~/ 7) + 1}";
+  //   final day = "${now.year}-${now.month}-${now.day}";
 
-    final register = await AttendanceService.getOrCreateRegister(term);
+  //   final register = await AttendanceService.getOrCreateRegister(term);
 
-    for (final student in students) {
-      final isPresent = presentIds.contains(student.id);
-      final value = isPresent ? 2 : 0;
+  //   for (final student in students) {
+  //     final isPresent = presentIds.contains(student.id);
+  //     final value = isPresent ? 2 : 0;
 
-      if (!register.studentRecords.containsKey(student.id)) {
-        register.studentRecords[student.id] = StudentAttendance(
-          studentId: student.id,
-          gender: student.gender,
-          dailyRecords: {},
-        );
-      }
+  //     if (!register.studentRecords.containsKey(student.id)) {
+  //       register.studentRecords[student.id] = StudentAttendance(
+  //         studentId: student.id,
+  //         dailyRecords: {},
+  //       );
+  //     }
+  //   }
 
-      final record = register.studentRecords[student.id]!;
-      record.dailyRecords.putIfAbsent(week, () => {});
-      record.dailyRecords[week]![day] = value;
-    }
-
-    await register.save();
-  }
+  //   await register.save();
+  // }
 
   @override
   void initState() {
@@ -74,7 +67,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   }
 
   Future<void> _loadStudents() async {
-    final allStudents = await StudentStorage.getAllStudents();
+    final allStudents = await studentManager.getAllStudents();
 
     // ✅ Sort alphabetically by name
     allStudents.sort(
@@ -125,7 +118,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
         .map((e) => e.key)
         .toList();
 
-    await _markDailyAttendance(presentIds: presentIds);
+    //  await _markDailyAttendance(presentIds: presentIds);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -222,7 +215,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                           color: Colors.black,
                         ),
                       ),
-                      subtitle: Text(student.gender),
+                      subtitle: Text(student.isGirl ? "Female" : "Male"),
                       trailing: Switch(
                         value: isPresent,
                         onChanged: (value) {

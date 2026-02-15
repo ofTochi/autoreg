@@ -2,6 +2,8 @@ import 'package:autoreg/constants/routes.dart';
 import 'package:autoreg/constants/theme/app_theme.dart';
 import 'package:autoreg/data/notifiers.dart';
 import 'package:autoreg/models/student.dart';
+import 'package:autoreg/models/student_attendance.dart';
+import 'package:autoreg/models/week.dart';
 import 'package:autoreg/pages/onboarding/get_started_page.dart';
 import 'package:autoreg/pages/onboarding/onboarding_page.dart';
 import 'package:autoreg/pages/onboarding/setup_form_page.dart';
@@ -14,7 +16,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'models/attendance_register.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+
+  // Order: Register children before parents
+  Hive.registerAdapter(WeekAdapter()); // typeId: 2
+  Hive.registerAdapter(StudentAdapter()); // typeId: 34
+  Hive.registerAdapter(StudentAttendanceAdapter()); // typeId: 1
+
+  await Hive.openBox<Student>("students");
+  await Hive.openBox<StudentAttendance>("attendance");
+
   runApp(const SplashApp());
 }
 
@@ -40,8 +51,7 @@ class _SplashAppState extends State<SplashApp> {
     final isOnboardingComplete = prefs.getBool('onboarding_complete') ?? false;
 
     await Hive.initFlutter();
-    Hive.registerAdapter(AttendanceRegisterAdapter());
-    Hive.registerAdapter(StudentAttendanceAdapter());
+
     Hive.registerAdapter(StudentAdapter());
     await Hive.openBox<AttendanceRegister>('attendance_registers');
     await Hive.openBox<Student>('students');

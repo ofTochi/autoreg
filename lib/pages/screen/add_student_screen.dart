@@ -1,5 +1,5 @@
 import 'package:autoreg/models/student.dart';
-import 'package:autoreg/storage/student_storage.dart';
+import 'package:autoreg/storage/student_manager.dart';
 import 'package:flutter/material.dart';
 
 class AddStudentScreen extends StatefulWidget {
@@ -15,17 +15,18 @@ class _AddStudentScreenState extends State<AddStudentScreen> {
   final TextEditingController _idController = TextEditingController();
   String _gender = "girl"; // default gender
 
+  final studentManager = StudentManager();
+
   void saveStudent() async {
     if (_formKey.currentState!.validate()) {
       String id = _idController.text.trim();
       String name = _nameController.text.trim();
 
-      Student student = Student(id: id, name: name, gender: _gender);
+      Student student = Student(id: id, name: name, isGirl: _gender == "girl");
 
-      await StudentStorage.addStudent(student);
+      final result = await studentManager.addStudent(student);
 
-      // Go back to previous screen and refresh
-      Navigator.pop(context, true);
+      Navigator.of(context).pop();
     }
   }
 
